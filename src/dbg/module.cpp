@@ -1,3 +1,4 @@
+#include "database_cb_batcher.h"
 #include "ntdll/ntdll.h"
 #include "module.h"
 #include "filemap.h"
@@ -52,6 +53,24 @@ NTSTATUS ModImageNtHeaders(duint base, uint64_t size, PIMAGE_NT_HEADERS* outHead
             return STATUS_INVALID_IMAGE_FORMAT;
         if(ntHeaders->Signature != IMAGE_NT_SIGNATURE)
             return STATUS_INVALID_IMAGE_FORMAT;
+
+        const uint64_t optionalOffset = uint64_t(e_lfanew) + sizeOfPeSignature + sizeof(IMAGE_FILE_HEADER);
+        const auto optionalSize = ntHeaders->FileHeader.SizeOfOptionalHeader;
+        if(optionalSize < sizeof(WORD) || optionalSize > size - optionalOffset)
+            return STATUS_INVALID_IMAGE_FORMAT;
+
+        const auto magic = ntHeaders->OptionalHeader.Magic;
+        const uint64_t minimumOptionalSize = magic == IMAGE_NT_OPTIONAL_HDR32_MAGIC
+                                             ? FIELD_OFFSET(IMAGE_OPTIONAL_HEADER32, NumberOfRvaAndSizes) + sizeof(DWORD)
+                                             : magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC
+                                             ? FIELD_OFFSET(IMAGE_OPTIONAL_HEADER64, NumberOfRvaAndSizes) + sizeof(DWORD)
+                                             : 0;
+        if(minimumOptionalSize == 0 || optionalSize < minimumOptionalSize)
+            return STATUS_INVALID_IMAGE_FORMAT;
+
+        const uint64_t sectionOffset = optionalOffset + optionalSize;
+        if(ntHeaders->FileHeader.NumberOfSections > (size - sectionOffset) / sizeof(IMAGE_SECTION_HEADER))
+            return STATUS_INVALID_IMAGE_FORMAT;
     }
 #ifndef __GNUC__
     __except(EXCEPTION_EXECUTE_HANDLER)
@@ -71,7 +90,8 @@ static ULONG64 ModSectionVirtualSize(PIMAGE_SECTION_HEADER section)
 
 static ULONG64 ModSectionRvaSize(PIMAGE_NT_HEADERS ntHeaders, PIMAGE_SECTION_HEADER section, WORD index)
 {
-    auto size = ModSectionVirtualSize(section);
+    // Raw section padding is still backed by the file and can be patched.
+    auto size = std::max<ULONG64>(ModSectionVirtualSize(section), section->SizeOfRawData);
     if(index + 1 < ntHeaders->FileHeader.NumberOfSections)
     {
         auto nextSection = section + 1;
@@ -869,6 +889,12 @@ struct ModulePartyInfo : AddrInfoHashMap<LockModuleHashes, MODULEPARTYINFO, Modu
     {
         return "modules";
     }
+
+protected:
+    bool populateDbOperation(DbOperation & op, const MODULEPARTYINFO & value) const override // Modules don't have database notifications
+    {
+        return false;
+    }
 };
 
 static ModulePartyInfo modulePartyInfo;
@@ -1372,7 +1398,7 @@ std::string ModNameFromHash(duint Hash)
     SHARED_ACQUIRE(LockModuleHashes);
     auto found = hashNameMap.find(Hash);
     if(found == hashNameMap.end())
-        return std::string();
+        return {};
     return found->second;
 }
 
@@ -1473,12 +1499,13 @@ void ModCacheSave(JSON root)
 
 void ModCacheLoad(JSON root)
 {
+    DbCallbackBatcher batcher(true);
     modulePartyInfo.CacheLoad(root);
 }
 
-void ModCacheClear()
+void ModCacheClear(bool Terminating)
 {
-    modulePartyInfo.Clear();
+    modulePartyInfo.Clear(Terminating);
 }
 
 bool ModRelocationsFromAddr(duint Address, std::vector<MODRELOCATIONINFO> & Relocations)

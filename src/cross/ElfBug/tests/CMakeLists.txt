@@ -43,10 +43,28 @@ FetchContent_MakeAvailable(Catch2)
 
 # Target: ElfBug_tests
 set(ElfBug_tests_SOURCES
+	ApiSession.h
 	SymbolHelper.h
 	TestHarness.h
+	TestSupport.h
+	api_c_compat.c
 	cmake.toml
-	tests.cpp
+	"targets/TargetUtil.h"
+	test_api.cpp
+	test_attach.cpp
+	test_breakpoints.cpp
+	test_detach.cpp
+	test_elf_image.cpp
+	test_lifecycle.cpp
+	test_memory_map.cpp
+	test_memory_map_api.cpp
+	test_multithread.cpp
+	test_procfs.cpp
+	test_signal_filters.cpp
+	test_signals.cpp
+	test_stepping.cpp
+	test_suspend.cpp
+	test_symbols.cpp
 )
 
 add_executable(ElfBug_tests)
@@ -58,6 +76,11 @@ target_compile_definitions(ElfBug_tests PRIVATE
 	"ELFBUG_TESTS_TARGETS_DIR=\"${CMAKE_BINARY_DIR}/tests/targets\""
 )
 
+target_compile_features(ElfBug_tests PRIVATE
+	cxx_std_20
+	c_std_11
+)
+
 target_link_libraries(ElfBug_tests PRIVATE
 	ElfBug
 	Catch2::Catch2WithMain
@@ -66,6 +89,12 @@ target_link_libraries(ElfBug_tests PRIVATE
 set_target_properties(ElfBug_tests PROPERTIES
 	RUNTIME_OUTPUT_DIRECTORY
 		"${CMAKE_BINARY_DIR}/tests"
+	C_STANDARD
+		11
+	C_STANDARD_REQUIRED
+		ON
+	UNITY_BUILD
+		OFF
 )
 
 get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
@@ -77,6 +106,42 @@ set(CMKR_TARGET ElfBug_tests)
 list(APPEND CMAKE_MODULE_PATH "${catch2_SOURCE_DIR}/extras")
 include(Catch)
 catch_discover_tests(ElfBug_tests)
+add_dependencies(ElfBug_tests
+    elfbug_fixture_end_immediately
+    elfbug_fixture_exit_code_42
+    elfbug_fixture_hello_elfbug
+    elfbug_fixture_run_endlessly
+    elfbug_fixture_segfault
+    elfbug_fixture_int3_target
+    elfbug_fixture_multi_threaded
+    elfbug_fixture_step_over_targets
+    elfbug_fixture_exec_target
+    elfbug_fixture_exec_peer_a
+    elfbug_fixture_exec_peer_b
+    elfbug_fixture_threads_spin
+    elfbug_fixture_exit_race
+    elfbug_fixture_signal_race
+    elfbug_fixture_clone_trap
+    elfbug_fixture_thread_storm
+    elfbug_fixture_signal_pending
+    elfbug_fixture_signal_filter
+    elfbug_fixture_signal_storm
+    elfbug_fixture_clone_relay
+    elfbug_fixture_clone_process
+    elfbug_fixture_vfork_wait
+    elfbug_fixture_vfork_signal
+    elfbug_fixture_mem_map_target
+    elfbug_fixture_mm_gap
+    elfbug_fixture_mm_data
+    elfbug_fixture_huge_text_target
+    elfbug_fixture_static_target
+    elfbug_fixture_static_pie_target
+    elfbug_fixture_symbols_target
+    elfbug_fixture_symbols_no_cet
+    elfbug_fixture_symbols_bind_now
+    elfbug_fixture_symbols_no_plt
+    elfbug_fixture_symbols_nopie
+)
 
 # Target: elfbug_fixture_end_immediately
 set(elfbug_fixture_end_immediately_SOURCES
@@ -175,6 +240,39 @@ set_target_properties(elfbug_fixture_hello_elfbug PROPERTIES
 get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
 if(NOT CMKR_VS_STARTUP_PROJECT)
 	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_hello_elfbug)
+endif()
+
+# Target: elfbug_fixture_int3_target
+set(elfbug_fixture_int3_target_SOURCES
+	cmake.toml
+	"targets/int3_target.cpp"
+)
+
+add_executable(elfbug_fixture_int3_target)
+
+target_sources(elfbug_fixture_int3_target PRIVATE ${elfbug_fixture_int3_target_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_int3_target_SOURCES})
+
+target_compile_options(elfbug_fixture_int3_target PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_int3_target PRIVATE
+	-pie
+)
+
+set_target_properties(elfbug_fixture_int3_target PROPERTIES
+	OUTPUT_NAME
+		int3_target
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_int3_target)
 endif()
 
 # Target: elfbug_fixture_segfault
@@ -278,4 +376,929 @@ set_target_properties(elfbug_fixture_multi_threaded PROPERTIES
 get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
 if(NOT CMKR_VS_STARTUP_PROJECT)
 	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_multi_threaded)
+endif()
+
+# Target: elfbug_fixture_step_over_targets
+set(elfbug_fixture_step_over_targets_SOURCES
+	cmake.toml
+	"targets/step_over_targets.cpp"
+)
+
+add_executable(elfbug_fixture_step_over_targets)
+
+target_sources(elfbug_fixture_step_over_targets PRIVATE ${elfbug_fixture_step_over_targets_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_step_over_targets_SOURCES})
+
+target_compile_options(elfbug_fixture_step_over_targets PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_step_over_targets PRIVATE
+	-pie
+)
+
+set_target_properties(elfbug_fixture_step_over_targets PROPERTIES
+	OUTPUT_NAME
+		step_over_targets
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_step_over_targets)
+endif()
+
+# Target: elfbug_fixture_exec_target
+set(elfbug_fixture_exec_target_SOURCES
+	cmake.toml
+	"targets/exec_target.cpp"
+)
+
+add_executable(elfbug_fixture_exec_target)
+
+target_sources(elfbug_fixture_exec_target PRIVATE ${elfbug_fixture_exec_target_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_exec_target_SOURCES})
+
+target_compile_options(elfbug_fixture_exec_target PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_exec_target PRIVATE
+	-pie
+)
+
+set_target_properties(elfbug_fixture_exec_target PROPERTIES
+	OUTPUT_NAME
+		exec_target
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_exec_target)
+endif()
+
+# Target: elfbug_fixture_exec_peer_a
+set(elfbug_fixture_exec_peer_a_SOURCES
+	cmake.toml
+	"targets/exec_peer.cpp"
+)
+
+add_executable(elfbug_fixture_exec_peer_a)
+
+target_sources(elfbug_fixture_exec_peer_a PRIVATE ${elfbug_fixture_exec_peer_a_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_exec_peer_a_SOURCES})
+
+target_compile_options(elfbug_fixture_exec_peer_a PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_exec_peer_a PRIVATE
+	-pie
+)
+
+set_target_properties(elfbug_fixture_exec_peer_a PROPERTIES
+	OUTPUT_NAME
+		exec_peer_a
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_exec_peer_a)
+endif()
+
+# Target: elfbug_fixture_exec_peer_b
+set(elfbug_fixture_exec_peer_b_SOURCES
+	cmake.toml
+	"targets/exec_peer.cpp"
+)
+
+add_executable(elfbug_fixture_exec_peer_b)
+
+target_sources(elfbug_fixture_exec_peer_b PRIVATE ${elfbug_fixture_exec_peer_b_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_exec_peer_b_SOURCES})
+
+target_compile_options(elfbug_fixture_exec_peer_b PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_exec_peer_b PRIVATE
+	-pie
+)
+
+set_target_properties(elfbug_fixture_exec_peer_b PROPERTIES
+	OUTPUT_NAME
+		exec_peer_b
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_exec_peer_b)
+endif()
+
+# Target: elfbug_fixture_threads_spin
+set(elfbug_fixture_threads_spin_SOURCES
+	cmake.toml
+	"targets/threads_spin.cpp"
+)
+
+add_executable(elfbug_fixture_threads_spin)
+
+target_sources(elfbug_fixture_threads_spin PRIVATE ${elfbug_fixture_threads_spin_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_threads_spin_SOURCES})
+
+target_compile_options(elfbug_fixture_threads_spin PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_threads_spin PRIVATE
+	-pie
+)
+
+target_link_libraries(elfbug_fixture_threads_spin PRIVATE
+	pthread
+)
+
+set_target_properties(elfbug_fixture_threads_spin PROPERTIES
+	OUTPUT_NAME
+		threads_spin
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_threads_spin)
+endif()
+
+# Target: elfbug_fixture_exit_race
+set(elfbug_fixture_exit_race_SOURCES
+	cmake.toml
+	"targets/exit_race.cpp"
+)
+
+add_executable(elfbug_fixture_exit_race)
+
+target_sources(elfbug_fixture_exit_race PRIVATE ${elfbug_fixture_exit_race_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_exit_race_SOURCES})
+
+target_compile_options(elfbug_fixture_exit_race PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_exit_race PRIVATE
+	-pie
+)
+
+target_link_libraries(elfbug_fixture_exit_race PRIVATE
+	pthread
+)
+
+set_target_properties(elfbug_fixture_exit_race PROPERTIES
+	OUTPUT_NAME
+		exit_race
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_exit_race)
+endif()
+
+# Target: elfbug_fixture_signal_race
+set(elfbug_fixture_signal_race_SOURCES
+	cmake.toml
+	"targets/signal_race.cpp"
+)
+
+add_executable(elfbug_fixture_signal_race)
+
+target_sources(elfbug_fixture_signal_race PRIVATE ${elfbug_fixture_signal_race_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_signal_race_SOURCES})
+
+target_compile_options(elfbug_fixture_signal_race PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_signal_race PRIVATE
+	-pie
+)
+
+target_link_libraries(elfbug_fixture_signal_race PRIVATE
+	pthread
+)
+
+set_target_properties(elfbug_fixture_signal_race PROPERTIES
+	OUTPUT_NAME
+		signal_race
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_signal_race)
+endif()
+
+# Target: elfbug_fixture_clone_trap
+set(elfbug_fixture_clone_trap_SOURCES
+	cmake.toml
+	"targets/clone_trap.cpp"
+)
+
+add_executable(elfbug_fixture_clone_trap)
+
+target_sources(elfbug_fixture_clone_trap PRIVATE ${elfbug_fixture_clone_trap_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_clone_trap_SOURCES})
+
+target_compile_options(elfbug_fixture_clone_trap PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_clone_trap PRIVATE
+	-pie
+)
+
+set_target_properties(elfbug_fixture_clone_trap PROPERTIES
+	OUTPUT_NAME
+		clone_trap
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_clone_trap)
+endif()
+
+# Target: elfbug_fixture_thread_storm
+set(elfbug_fixture_thread_storm_SOURCES
+	cmake.toml
+	"targets/thread_storm.cpp"
+)
+
+add_executable(elfbug_fixture_thread_storm)
+
+target_sources(elfbug_fixture_thread_storm PRIVATE ${elfbug_fixture_thread_storm_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_thread_storm_SOURCES})
+
+target_compile_options(elfbug_fixture_thread_storm PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_thread_storm PRIVATE
+	-pie
+)
+
+target_link_libraries(elfbug_fixture_thread_storm PRIVATE
+	pthread
+)
+
+set_target_properties(elfbug_fixture_thread_storm PROPERTIES
+	OUTPUT_NAME
+		thread_storm
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_thread_storm)
+endif()
+
+# Target: elfbug_fixture_signal_pending
+set(elfbug_fixture_signal_pending_SOURCES
+	cmake.toml
+	"targets/signal_pending.cpp"
+)
+
+add_executable(elfbug_fixture_signal_pending)
+
+target_sources(elfbug_fixture_signal_pending PRIVATE ${elfbug_fixture_signal_pending_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_signal_pending_SOURCES})
+
+target_compile_options(elfbug_fixture_signal_pending PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_signal_pending PRIVATE
+	-pie
+)
+
+set_target_properties(elfbug_fixture_signal_pending PROPERTIES
+	OUTPUT_NAME
+		signal_pending
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_signal_pending)
+endif()
+
+# Target: elfbug_fixture_signal_filter
+set(elfbug_fixture_signal_filter_SOURCES
+	cmake.toml
+	"targets/signal_filter.cpp"
+)
+
+add_executable(elfbug_fixture_signal_filter)
+
+target_sources(elfbug_fixture_signal_filter PRIVATE ${elfbug_fixture_signal_filter_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_signal_filter_SOURCES})
+
+target_compile_options(elfbug_fixture_signal_filter PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_signal_filter PRIVATE
+	-pie
+)
+
+target_link_libraries(elfbug_fixture_signal_filter PRIVATE
+	pthread
+)
+
+set_target_properties(elfbug_fixture_signal_filter PROPERTIES
+	OUTPUT_NAME
+		signal_filter
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_signal_filter)
+endif()
+
+# Target: elfbug_fixture_signal_storm
+set(elfbug_fixture_signal_storm_SOURCES
+	cmake.toml
+	"targets/signal_storm.cpp"
+)
+
+add_executable(elfbug_fixture_signal_storm)
+
+target_sources(elfbug_fixture_signal_storm PRIVATE ${elfbug_fixture_signal_storm_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_signal_storm_SOURCES})
+
+target_compile_options(elfbug_fixture_signal_storm PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_signal_storm PRIVATE
+	-pie
+)
+
+target_link_libraries(elfbug_fixture_signal_storm PRIVATE
+	pthread
+)
+
+set_target_properties(elfbug_fixture_signal_storm PROPERTIES
+	OUTPUT_NAME
+		signal_storm
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_signal_storm)
+endif()
+
+# Target: elfbug_fixture_clone_relay
+set(elfbug_fixture_clone_relay_SOURCES
+	cmake.toml
+	"targets/clone_relay.cpp"
+)
+
+add_executable(elfbug_fixture_clone_relay)
+
+target_sources(elfbug_fixture_clone_relay PRIVATE ${elfbug_fixture_clone_relay_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_clone_relay_SOURCES})
+
+target_compile_options(elfbug_fixture_clone_relay PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_clone_relay PRIVATE
+	-pie
+)
+
+target_link_libraries(elfbug_fixture_clone_relay PRIVATE
+	pthread
+)
+
+set_target_properties(elfbug_fixture_clone_relay PROPERTIES
+	OUTPUT_NAME
+		clone_relay
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_clone_relay)
+endif()
+
+# Target: elfbug_fixture_clone_process
+set(elfbug_fixture_clone_process_SOURCES
+	cmake.toml
+	"targets/clone_process.cpp"
+)
+
+add_executable(elfbug_fixture_clone_process)
+
+target_sources(elfbug_fixture_clone_process PRIVATE ${elfbug_fixture_clone_process_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_clone_process_SOURCES})
+
+target_compile_options(elfbug_fixture_clone_process PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_clone_process PRIVATE
+	-pie
+)
+
+set_target_properties(elfbug_fixture_clone_process PROPERTIES
+	OUTPUT_NAME
+		clone_process
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_clone_process)
+endif()
+
+# Target: elfbug_fixture_vfork_wait
+set(elfbug_fixture_vfork_wait_SOURCES
+	cmake.toml
+	"targets/vfork_wait.cpp"
+)
+
+add_executable(elfbug_fixture_vfork_wait)
+
+target_sources(elfbug_fixture_vfork_wait PRIVATE ${elfbug_fixture_vfork_wait_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_vfork_wait_SOURCES})
+
+target_compile_options(elfbug_fixture_vfork_wait PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_vfork_wait PRIVATE
+	-pie
+)
+
+set_target_properties(elfbug_fixture_vfork_wait PROPERTIES
+	OUTPUT_NAME
+		vfork_wait
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_vfork_wait)
+endif()
+
+# Target: elfbug_fixture_vfork_signal
+set(elfbug_fixture_vfork_signal_SOURCES
+	cmake.toml
+	"targets/vfork_signal.cpp"
+)
+
+add_executable(elfbug_fixture_vfork_signal)
+
+target_sources(elfbug_fixture_vfork_signal PRIVATE ${elfbug_fixture_vfork_signal_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_vfork_signal_SOURCES})
+
+target_compile_options(elfbug_fixture_vfork_signal PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_vfork_signal PRIVATE
+	-pie
+)
+
+set_target_properties(elfbug_fixture_vfork_signal PROPERTIES
+	OUTPUT_NAME
+		vfork_signal
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_vfork_signal)
+endif()
+
+# Target: elfbug_fixture_mem_map_target
+set(elfbug_fixture_mem_map_target_SOURCES
+	cmake.toml
+	"targets/mem_map_target.cpp"
+)
+
+add_executable(elfbug_fixture_mem_map_target)
+
+target_sources(elfbug_fixture_mem_map_target PRIVATE ${elfbug_fixture_mem_map_target_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_mem_map_target_SOURCES})
+
+target_compile_options(elfbug_fixture_mem_map_target PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_mem_map_target PRIVATE
+	-pie
+)
+
+target_link_libraries(elfbug_fixture_mem_map_target PRIVATE
+	pthread
+	dl
+)
+
+set_target_properties(elfbug_fixture_mem_map_target PROPERTIES
+	OUTPUT_NAME
+		mem_map_target
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_mem_map_target)
+endif()
+
+# Target: elfbug_fixture_huge_text_target
+set(elfbug_fixture_huge_text_target_SOURCES
+	cmake.toml
+	"targets/huge_text_target.cpp"
+)
+
+add_executable(elfbug_fixture_huge_text_target)
+
+target_sources(elfbug_fixture_huge_text_target PRIVATE ${elfbug_fixture_huge_text_target_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_huge_text_target_SOURCES})
+
+target_compile_options(elfbug_fixture_huge_text_target PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_huge_text_target PRIVATE
+	-pie
+)
+
+target_link_options(elfbug_fixture_huge_text_target PRIVATE
+	-Wl,-z,max-page-size=0x200000
+)
+
+set_target_properties(elfbug_fixture_huge_text_target PROPERTIES
+	OUTPUT_NAME
+		huge_text_target
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_huge_text_target)
+endif()
+
+# Target: elfbug_fixture_static_target
+set(elfbug_fixture_static_target_SOURCES
+	cmake.toml
+	"targets/static_target.c"
+)
+
+add_executable(elfbug_fixture_static_target)
+
+target_sources(elfbug_fixture_static_target PRIVATE ${elfbug_fixture_static_target_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_static_target_SOURCES})
+
+target_compile_options(elfbug_fixture_static_target PRIVATE
+	-g
+	-O0
+	-fno-pie
+)
+
+target_link_options(elfbug_fixture_static_target PRIVATE
+	-static
+	-no-pie
+)
+
+set_target_properties(elfbug_fixture_static_target PROPERTIES
+	OUTPUT_NAME
+		static_target
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_static_target)
+endif()
+
+# Target: elfbug_fixture_static_pie_target
+set(elfbug_fixture_static_pie_target_SOURCES
+	cmake.toml
+	"targets/static_target.c"
+)
+
+add_executable(elfbug_fixture_static_pie_target)
+
+target_sources(elfbug_fixture_static_pie_target PRIVATE ${elfbug_fixture_static_pie_target_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_static_pie_target_SOURCES})
+
+target_compile_options(elfbug_fixture_static_pie_target PRIVATE
+	-g
+	-O0
+	-fPIE
+)
+
+target_link_options(elfbug_fixture_static_pie_target PRIVATE
+	-static-pie
+)
+
+set_target_properties(elfbug_fixture_static_pie_target PROPERTIES
+	OUTPUT_NAME
+		static_pie_target
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_static_pie_target)
+endif()
+
+# Target: elfbug_fixture_mm_gap
+set(elfbug_fixture_mm_gap_SOURCES
+	cmake.toml
+	"targets/libmm_gap.cpp"
+)
+
+add_library(elfbug_fixture_mm_gap SHARED)
+
+target_sources(elfbug_fixture_mm_gap PRIVATE ${elfbug_fixture_mm_gap_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_mm_gap_SOURCES})
+
+target_compile_options(elfbug_fixture_mm_gap PRIVATE
+	-g
+	-O0
+)
+
+target_link_options(elfbug_fixture_mm_gap PRIVATE
+	-Wl,-z,max-page-size=0x10000
+)
+
+set_target_properties(elfbug_fixture_mm_gap PROPERTIES
+	OUTPUT_NAME
+		mm_gap
+	LIBRARY_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+# Target: elfbug_fixture_mm_data
+set(elfbug_fixture_mm_data_SOURCES
+	cmake.toml
+	"targets/libmm_data.cpp"
+)
+
+add_library(elfbug_fixture_mm_data SHARED)
+
+target_sources(elfbug_fixture_mm_data PRIVATE ${elfbug_fixture_mm_data_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_mm_data_SOURCES})
+
+target_compile_options(elfbug_fixture_mm_data PRIVATE
+	-g
+	-O0
+)
+
+target_link_options(elfbug_fixture_mm_data PRIVATE
+	-nostdlib
+	"-Wl,-T,${CMAKE_CURRENT_SOURCE_DIR}/targets/libmm_data.ld"
+)
+
+set_target_properties(elfbug_fixture_mm_data PROPERTIES
+	OUTPUT_NAME
+		mm_data
+	LINK_DEPENDS
+		"${CMAKE_CURRENT_SOURCE_DIR}/targets/libmm_data.ld"
+	LIBRARY_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+# Target: elfbug_fixture_symbols_target
+set(elfbug_fixture_symbols_target_SOURCES
+	cmake.toml
+	"targets/symbols_target.cpp"
+)
+
+add_executable(elfbug_fixture_symbols_target)
+
+target_sources(elfbug_fixture_symbols_target PRIVATE ${elfbug_fixture_symbols_target_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_symbols_target_SOURCES})
+
+target_compile_options(elfbug_fixture_symbols_target PRIVATE
+	-g
+	-O0
+	-pie
+)
+
+target_link_options(elfbug_fixture_symbols_target PRIVATE
+	-pie
+)
+
+set_target_properties(elfbug_fixture_symbols_target PROPERTIES
+	OUTPUT_NAME
+		symbols_target
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_symbols_target)
+endif()
+
+# Target: elfbug_fixture_symbols_no_cet
+set(elfbug_fixture_symbols_no_cet_SOURCES
+	cmake.toml
+	"targets/symbols_target.cpp"
+)
+
+add_executable(elfbug_fixture_symbols_no_cet)
+
+target_sources(elfbug_fixture_symbols_no_cet PRIVATE ${elfbug_fixture_symbols_no_cet_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_symbols_no_cet_SOURCES})
+
+target_compile_options(elfbug_fixture_symbols_no_cet PRIVATE
+	-g
+	-O0
+	-fPIE
+	-fcf-protection=none
+)
+
+target_link_options(elfbug_fixture_symbols_no_cet PRIVATE
+	-pie
+	-Wl,-z,lazy
+)
+
+set_target_properties(elfbug_fixture_symbols_no_cet PROPERTIES
+	OUTPUT_NAME
+		symbols_no_cet
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_symbols_no_cet)
+endif()
+
+# Target: elfbug_fixture_symbols_bind_now
+set(elfbug_fixture_symbols_bind_now_SOURCES
+	cmake.toml
+	"targets/symbols_target.cpp"
+)
+
+add_executable(elfbug_fixture_symbols_bind_now)
+
+target_sources(elfbug_fixture_symbols_bind_now PRIVATE ${elfbug_fixture_symbols_bind_now_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_symbols_bind_now_SOURCES})
+
+target_compile_options(elfbug_fixture_symbols_bind_now PRIVATE
+	-g
+	-O0
+	-fPIE
+	-fcf-protection=full
+)
+
+target_link_options(elfbug_fixture_symbols_bind_now PRIVATE
+	-pie
+	-Wl,-z,ibtplt,-z,now
+)
+
+set_target_properties(elfbug_fixture_symbols_bind_now PROPERTIES
+	OUTPUT_NAME
+		symbols_bind_now
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_symbols_bind_now)
+endif()
+
+# Target: elfbug_fixture_symbols_no_plt
+set(elfbug_fixture_symbols_no_plt_SOURCES
+	cmake.toml
+	"targets/symbols_target.cpp"
+)
+
+add_executable(elfbug_fixture_symbols_no_plt)
+
+target_sources(elfbug_fixture_symbols_no_plt PRIVATE ${elfbug_fixture_symbols_no_plt_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_symbols_no_plt_SOURCES})
+
+target_compile_options(elfbug_fixture_symbols_no_plt PRIVATE
+	-g
+	-O0
+	-fPIE
+	-fno-plt
+)
+
+target_link_options(elfbug_fixture_symbols_no_plt PRIVATE
+	-pie
+)
+
+set_target_properties(elfbug_fixture_symbols_no_plt PROPERTIES
+	OUTPUT_NAME
+		symbols_no_plt
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_symbols_no_plt)
+endif()
+
+# Target: elfbug_fixture_symbols_nopie
+set(elfbug_fixture_symbols_nopie_SOURCES
+	cmake.toml
+	"targets/symbols_target.cpp"
+)
+
+add_executable(elfbug_fixture_symbols_nopie)
+
+target_sources(elfbug_fixture_symbols_nopie PRIVATE ${elfbug_fixture_symbols_nopie_SOURCES})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${elfbug_fixture_symbols_nopie_SOURCES})
+
+target_compile_options(elfbug_fixture_symbols_nopie PRIVATE
+	-g
+	-O0
+	-fno-pie
+)
+
+target_link_options(elfbug_fixture_symbols_nopie PRIVATE
+	-no-pie
+)
+
+set_target_properties(elfbug_fixture_symbols_nopie PROPERTIES
+	OUTPUT_NAME
+		symbols_nopie
+	RUNTIME_OUTPUT_DIRECTORY
+		"${CMAKE_BINARY_DIR}/tests/targets"
+)
+
+get_directory_property(CMKR_VS_STARTUP_PROJECT DIRECTORY ${PROJECT_SOURCE_DIR} DEFINITION VS_STARTUP_PROJECT)
+if(NOT CMKR_VS_STARTUP_PROJECT)
+	set_property(DIRECTORY ${PROJECT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT elfbug_fixture_symbols_nopie)
 endif()

@@ -171,9 +171,11 @@ function(x64dbg_add_membp_test)
 endfunction()
 
 set(X64DBG_STANDARD_TESTS
+    commandparser
     issue3803
     issue3808
     issue3865
+    issue2725
     cmdline_attach
     cmdline_init
     cmdline_setcommandline
@@ -182,7 +184,9 @@ set(X64DBG_STANDARD_TESTS
     scriptcmd_call
     scriptcmd_call_threads
     swbp_stale
+    bp_unloaded_module
     trace_cmd_condition
+    database_callbacks
 )
 
 foreach(test_name IN LISTS X64DBG_STANDARD_TESTS)

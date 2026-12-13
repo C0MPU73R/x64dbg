@@ -1,10 +1,14 @@
 #pragma once
 
+#include <ElfBug/types/Arch.h>
+#include <ElfBug/types/ImageId.h>
 #include <sys/types.h>
-#include <ElfBug/types/ElfBug.h>
 
 namespace ElfBug
 {
-    Arch detectArchFromElfPath(const char* path);
-    Arch detectArchFromProcExe(pid_t pid);
+    Arch DetectArchFromElfPath(const char* path);
+    Arch DetectArchFromProcExe(pid_t pid);
+
+    ImageId ReadImageIdFromProcExe(pid_t pid);
+    bool AddressesRandomized(pid_t pid);
 }

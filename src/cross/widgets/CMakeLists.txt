@@ -1,11 +1,6 @@
 set(widgets_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../gui/Src")
 
 add_subdirectory(
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../zydis_wrapper
-    ${CMAKE_CURRENT_BINARY_DIR}/zydis_wrapper
-)
-
-add_subdirectory(
     ${widgets_SOURCE_DIR}/ThirdPartyLibs/md4c
     ${CMAKE_CURRENT_BINARY_DIR}/md4c
 )
@@ -56,6 +51,17 @@ set(widgets_SOURCES
     ${widgets_SOURCE_DIR}/BasicView/HistoryLineEdit.h
     ${widgets_SOURCE_DIR}/BasicView/StdTable.cpp
     ${widgets_SOURCE_DIR}/BasicView/StdTable.h
+    ${widgets_SOURCE_DIR}/BasicView/AbstractSearchList.h
+    ${widgets_SOURCE_DIR}/BasicView/SearchListView.cpp
+    ${widgets_SOURCE_DIR}/BasicView/SearchListView.h
+    ${widgets_SOURCE_DIR}/BasicView/StdSearchListView.cpp
+    ${widgets_SOURCE_DIR}/BasicView/StdSearchListView.h
+    ${widgets_SOURCE_DIR}/BasicView/StdIconSearchListView.cpp
+    ${widgets_SOURCE_DIR}/BasicView/StdIconSearchListView.h
+    ${widgets_SOURCE_DIR}/BasicView/StdIconTable.cpp
+    ${widgets_SOURCE_DIR}/BasicView/StdIconTable.h
+    ${widgets_SOURCE_DIR}/BasicView/StdTableSearchList.cpp
+    ${widgets_SOURCE_DIR}/BasicView/StdTableSearchList.h
     ${widgets_SOURCE_DIR}/Disassembler/Architecture.cpp
     ${widgets_SOURCE_DIR}/Disassembler/Architecture.h
     ${widgets_SOURCE_DIR}/Disassembler/QZydis.cpp
@@ -106,6 +112,8 @@ set(widgets_SOURCES
     ${widgets_SOURCE_DIR}/Utils/ValidateExpressionThread.cpp
     ${widgets_SOURCE_DIR}/Utils/ValidateExpressionThread.h
     ${widgets_SOURCE_DIR}/Utils/VaHistory.h
+    ${widgets_SOURCE_DIR}/Utils/FlickerThread.cpp
+    ${widgets_SOURCE_DIR}/Utils/FlickerThread.h
     ${widgets_SOURCE_DIR}/Gui/RegistersView.cpp
     ${widgets_SOURCE_DIR}/Gui/RegistersView.h
     ${widgets_SOURCE_DIR}/Accessible/AccessibleRegistersView.cpp
@@ -133,6 +141,10 @@ target_include_directories(x64dbg_widgets PRIVATE
 
 source_group(TREE ${widgets_SOURCE_DIR} FILES ${widgets_SOURCES})
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX hook FILES ${hook_SOURCES})
+
+target_compile_features(x64dbg_widgets PUBLIC
+    cxx_std_17
+)
 
 target_compile_definitions(x64dbg_widgets PRIVATE
     QT_NO_DEPRECATED_WARNINGS
