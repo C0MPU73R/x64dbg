@@ -1051,7 +1051,7 @@ DebugStatusLabel[state="paused"] {
 }
 
 DebugStatusLabel[state="running"] {
-    color: #f0f0f0;
+    color: #000000;
     /*background-color: #c0c0c0;*/
 }
 
