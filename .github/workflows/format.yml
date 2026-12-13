@@ -8,11 +8,14 @@ jobs:
   format:
     # Skip checking pull requests from the same repository
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
-    runs-on: windows-latest
+    runs-on: linux-xarm90
     defaults:
       run:
         shell: bash
     steps:
+      - name: Checkin
+        uses: actions/checkout@v6
+      
       - name: Checkout
         uses: actions/checkout@v6
 
